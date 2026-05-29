@@ -6,6 +6,7 @@
   <a href="#data-format">Data Format</a> •
   <a href="#benchmark-evaluation">Evaluation</a> •
   <a href="#evqascore">EVQAScore</a> •
+  <a href="#scope-reproducibility-and-limitations">Scope</a> •
   <a href="#license">License</a> •
   <a href="#citation">Citation</a>
 </p>
@@ -15,7 +16,7 @@
   <a href="https://creativecommons.org/licenses/by/4.0/"><img src="https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey.svg" alt="License: CC BY 4.0"></a>
 </p>
 
-**VAQ-Bench** is a human-aligned benchmark for VideoQA data quality evaluation, accepted at **ACM Multimedia 2026 (Dataset Track)**.
+**VAQ-Bench** is a human-aligned benchmark for VideoQA data quality evaluation associated with an **ACM Multimedia 2026 Dataset Track submission**.
 
 It supports **pairwise answer comparison** under fixed video–question pairs: given a video and a question, two candidate answers are compared, and metrics are evaluated by their agreement with human preference. VAQ-Bench includes both **model-generated answers** (from GPT-5, Gemini-2.5-Pro, Gemini-2.5-Flash) and **controlled perturbations** (hallucinated and mismatched answers), enabling systematic evaluation of metric robustness.
 
@@ -81,6 +82,8 @@ Each candidate answer has a human-annotated quality label: `1` (better than or e
 | Spatial Reasoning | 22 |
 | Spatial Perception | 19 |
 | Temporal Perception | 17 |
+
+The task types follow the Video-MME taxonomy. In our analysis, perception-oriented tasks include recognition, counting, OCR, attribute, spatial, and temporal perception; reasoning-oriented tasks include object, action, spatial, and temporal reasoning. We report both fine-grained task types and perception/reasoning groupings to make the benchmark coverage transparent.
 
 ---
 
@@ -224,6 +227,13 @@ EVQAScore is a simple and efficient baseline for VideoQA quality evaluation. It 
 1. **Sparse Frame Sampling** — uniform sampling with interval `l=30`, reducing visual processing by ~97% with no observed accuracy degradation.
 2. **LLM-based Keyword Extraction** — extracts salient entities, actions, and attributes from the QA pair to improve the signal-to-noise ratio in textual matching.
 
+### Design Notes
+
+- **Score composition**: EVQAScore uses an untrained equal-weight average between local video-keyword matching and global video-answer matching. We use equal weights to keep the baseline simple, reproducible, and free from validation-set tuning; task-specific or learned weights are left to future metrics built on VAQ-Bench.
+- **Long videos**: The default implementation uses a fixed frame interval (`--interval 30`) for all videos, including videos longer than 10 minutes. Scores are normalized through feature similarity aggregation rather than by the raw number of sampled frames, which keeps the metric stable across durations. Users can reduce the interval for applications with dense temporal events.
+- **Keyword extraction robustness**: Keyword extraction is used as a semantic focus step, not as a final answer generator. The prompt asks the LLM to return words or phrases from the input sentence only, and the provided script cleans formatting artifacts. For stricter pipelines, users can add post-filtering against the source sentence or run the extraction with an open local LLM through the OpenAI-compatible sglang endpoint.
+- **Reproducibility**: VAQ-Bench releases the final benchmark annotations and evaluation script. The candidate answers include outputs from closed-source systems, but reproducing benchmark evaluation does not require regenerating those answers. EVQAScore keyword extraction can be run with any OpenAI-compatible local or hosted LLM.
+
 ### Setup
 
 #### 1. Install Dependencies
@@ -335,6 +345,14 @@ VAQ-Bench/
 ├── LICENSE                     # CC-BY-4.0 license
 └── readme.md                   # This file
 ```
+
+---
+
+## Scope, Reproducibility, and Limitations
+
+VAQ-Bench is designed as a controlled human-aligned testbed for VideoQA answer-quality evaluation, not as an exhaustive coverage of all VideoQA domains. The current release is built from Video-MME videos and questions, which provides broad coverage across duration, domain, and task type, but may still inherit source-dataset biases. Future releases will expand to additional video sources and more reasoning-heavy question distributions.
+
+The released benchmark contains the final candidate answers, perturbations, human labels, and evaluation script. Some model-generated candidate answers come from closed-source systems, so exact regeneration of those candidates may not be possible. This does not affect use of the released benchmark for evaluating metrics, and EVQAScore can be run with local open models for keyword extraction.
 
 ---
 
